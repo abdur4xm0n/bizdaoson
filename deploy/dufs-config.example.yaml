@@ -19,5 +19,6 @@ allow-symlink: false
 allow-hash: true
 # Interfeys: Dufs v0.47.0 + katta fayllarni 90 MB bo'laklab yuklash (Cloudflare 100 MB cheklovi)
 assets: /opt/bizdaoson/deploy/dufs/assets
-log-format: '$remote_addr "$request" $status'
+# Haqiqiy IP (nginx X-Forwarded-For) va login - @bizdaosonbot shu qatorlardan /f xabarlarini yuboradi
+log-format: '$http_x_forwarded_for $remote_user "$request" $status'
 compress: none

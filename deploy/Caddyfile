@@ -30,6 +30,10 @@
 	redir /f /f/
 	reverse_proxy /f/* 127.0.0.1:5000
 
+	# Telegram ombori: /t/ (@bizdaosonbot, 127.0.0.1:5100)
+	redir /t /t/
+	reverse_proxy /t/* 127.0.0.1:5100
+
 	file_server
 }
 

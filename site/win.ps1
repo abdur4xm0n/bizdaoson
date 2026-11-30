@@ -45,7 +45,7 @@ param(
     } catch {}
 
     $S = @{
-        Versiya     = '0.3.0'
+        Versiya     = '0.4.0'
         BaseUrl     = 'https://bizdaoson.uz'
         Telegram    = 'https://t.me/isroilovxk'
         Katalog     = $null
@@ -837,13 +837,27 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
                 Wait-Enter
                 return
             }
-            $royxat = @($j.paths | Sort-Object @{ Expression = { if ($_.path_type -like '*Dir') { 0 } else { 1 } } }, name)
+            # Yagona ro'yxat: /f papka va fayllari + (bosh papkada) Telegram ombori /t
+            $royxat = New-Object System.Collections.ArrayList
+            foreach ($p in @($j.paths | Sort-Object @{ Expression = { if ($_.path_type -like '*Dir') { 0 } else { 1 } } }, name)) {
+                $turi = 'fayl'; if ($p.path_type -like '*Dir') { $turi = 'papka' }
+                [void]$royxat.Add([pscustomobject]@{ Turi = $turi; Nomi = $p.name; Hajm = $p.size; Url = $baza + (Get-UrlYol "$papka$($p.name)") })
+            }
+            if ($papka -eq '/') {
+                try {
+                    $tg = Invoke-RestMethod -Uri "$($S.BaseUrl)/t/?json" -TimeoutSec 20 -ErrorAction Stop
+                    foreach ($f in @($tg.fayllar)) {
+                        [void]$royxat.Add([pscustomobject]@{ Turi = 'tg'; Nomi = $f.nomi; Hajm = $f.hajm; Url = $f.url })
+                    }
+                } catch {}
+            }
             if ($royxat.Count -eq 0) { Write-Info "Bu papka bo'sh." }
             $n = 0
             foreach ($p in $royxat) {
                 $n++
-                if ($p.path_type -like '*Dir') { Write-Host ('   [{0,2}]  [papka] {1}' -f $n, $p.name) -ForegroundColor Yellow }
-                else { Write-Host ('   [{0,2}]  {1,-44} {2,10}' -f $n, $p.name, (Format-Hajm $p.size)) }
+                if ($p.Turi -eq 'papka') { Write-Host ('   [{0,2}]  [papka] {1}' -f $n, $p.Nomi) -ForegroundColor Yellow }
+                elseif ($p.Turi -eq 'tg') { Write-Host ('   [{0,2}]  [TG] {1,-39} {2,10}' -f $n, $p.Nomi, (Format-Hajm $p.Hajm)) -ForegroundColor Cyan }
+                else { Write-Host ('   [{0,2}]  {1,-44} {2,10}' -f $n, $p.Nomi, (Format-Hajm $p.Hajm)) }
             }
             Write-Host ''
             if ($papka -ne '/') { Write-Host '   [..] Yuqori papka' }
@@ -855,8 +869,8 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
             if ($t -match '^[Bb]$') { Start-Process ($baza + (Get-UrlYol $papka)); continue }
             if ($t -match '^\d+$' -and [int]$t -ge 1 -and [int]$t -le $royxat.Count) {
                 $p = $royxat[[int]$t - 1]
-                if ($p.path_type -like '*Dir') { $papka = "$papka$($p.name)/"; continue }
-                Save-Fayl -Url ($baza + (Get-UrlYol "$papka$($p.name)")) -Nomi $p.name
+                if ($p.Turi -eq 'papka') { $papka = "$papka$($p.Nomi)/"; continue }
+                Save-Fayl -Url $p.Url -Nomi $p.Nomi
                 Wait-Enter
             }
         }

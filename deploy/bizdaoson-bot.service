@@ -1,0 +1,33 @@
+# @bizdaosonbot - Telegram fayl ombori (bizdaoson.uz/t), /f kuzatuvi, server holati
+# Serverdagi joyi: /etc/systemd/system/bizdaoson-bot.service
+# Kod: /opt/bizdaoson/bot/bot.py, Python: /opt/bizdaoson-bot/venv, sirlar: /etc/bizdaoson-bot/env
+[Unit]
+Description=bizdaoson.uz Telegram bot (@bizdaosonbot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bizbot
+Group=bizbot
+# /f kuzatuvi uchun Dufs jurnalini o'qish huquqi
+SupplementaryGroups=systemd-journal
+EnvironmentFile=/etc/bizdaoson-bot/env
+Environment=DATA_DIR=/var/lib/bizdaoson-bot
+Environment=PORT=5100
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=/var/lib/bizdaoson-bot
+ExecStart=/opt/bizdaoson-bot/venv/bin/python /opt/bizdaoson/bot/bot.py
+Restart=on-failure
+RestartSec=5
+
+# Xavfsizlik: faqat o'z papkasiga yoza oladi
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bizdaoson-bot
+MemoryMax=250M
+
+[Install]
+WantedBy=multi-user.target
