@@ -7,6 +7,7 @@
     Masofaviy yordam:   irm bizdaoson.uz/yordam | iex
     Tozalash:           irm bizdaoson.uz/tozalash | iex
     Yangilash:          irm bizdaoson.uz/yangilash | iex
+    Fayllarim:          irm bizdaoson.uz/yukla | iex   (bizdaoson.uz/f dan yuklab olish)
 
     Tanlangan dasturlar:
         &([scriptblock]::Create((irm bizdaoson.uz/win))) -Dasturlar "Google.Chrome,7zip.7zip"
@@ -31,6 +32,7 @@ param(
     [switch]$Tozalash,
     [switch]$Yangilash,
     [switch]$Masofaviy,
+    [switch]$Fayllar,
     [switch]$YangiOyna
 )
 
@@ -43,7 +45,7 @@ param(
     } catch {}
 
     $S = @{
-        Versiya     = '0.2.0'
+        Versiya     = '0.3.0'
         BaseUrl     = 'https://bizdaoson.uz'
         Telegram    = 'https://t.me/isroilovxk'
         Katalog     = $null
@@ -120,6 +122,7 @@ param(
         if ($Tozalash)    { $qism += '-Tozalash' }
         if ($Yangilash)   { $qism += '-Yangilash' }
         if ($Masofaviy)   { $qism += '-Masofaviy' }
+        if ($Fayllar)     { $qism += '-Fayllar' }
         $qism += '-YangiOyna'
         $argStr = $qism -join ' '
 
@@ -783,6 +786,82 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
     # ==================================================================
     # Asosiy menyu
     # ==================================================================
+    # ==================================================================
+    # Fayllarim - bizdaoson.uz/f dagi fayllarni yuklab olish
+    # ==================================================================
+    function Format-Hajm($Bayt) {
+        $b = [double]$Bayt
+        if ($b -ge 1GB) { return '{0:N2} GB' -f ($b / 1GB) }
+        if ($b -ge 1MB) { return '{0:N1} MB' -f ($b / 1MB) }
+        if ($b -ge 1KB) { return '{0:N0} KB' -f ($b / 1KB) }
+        return '{0:N0} B' -f $b
+    }
+
+    # "/papka/fayl nomi.exe" -> "/papka/fayl%20nomi.exe"
+    function Get-UrlYol([string]$Yol) {
+        return (@($Yol -split '/' | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/')
+    }
+
+    function Save-Fayl([string]$Url, [string]$Nomi) {
+        $papka = Join-Path $env:USERPROFILE 'Downloads'
+        if (-not (Test-Path -LiteralPath $papka)) { $papka = $env:TEMP }
+        $fayl = Join-Path $papka ($Nomi -replace '[\\/:*?"<>|]', '_')
+        Write-Info "Yuklab olinmoqda: $Nomi"
+        $ok = $false
+        $curl = Join-Path $env:windir 'System32\curl.exe'
+        if (Test-Path -LiteralPath $curl) {
+            & $curl -L --fail --progress-bar -o $fayl $Url
+            $ok = ($LASTEXITCODE -eq 0)
+        } else {
+            try { Invoke-WebRequest -Uri $Url -OutFile $fayl -UseBasicParsing -ErrorAction Stop; $ok = $true }
+            catch { Write-Xato $_.Exception.Message }
+        }
+        if (-not $ok -or -not (Test-Path -LiteralPath $fayl)) { Write-Xato "Yuklab bo'lmadi."; return }
+        Write-Ok ('Saqlandi: {0} ({1})' -f $fayl, (Format-Hajm (Get-Item -LiteralPath $fayl).Length))
+        if ($fayl -match '\.(exe|msi)$') {
+            if (Read-Ha "Ishga tushirilsinmi (o'rnatish)?") { Start-Process -FilePath $fayl }
+        } elseif (-not $S.Test) {
+            Start-Process explorer.exe "/select,`"$fayl`""
+        }
+    }
+
+    function Show-Fayllar {
+        $baza = "$($S.BaseUrl)/f"
+        $papka = '/'
+        while ($true) {
+            Write-Sarlavha "Fayllarim: bizdaoson.uz/f$papka"
+            try {
+                $j = Invoke-RestMethod -Uri ($baza + (Get-UrlYol $papka) + '?json') -TimeoutSec 20 -ErrorAction Stop
+            } catch {
+                Write-Xato "Fayllar ro'yxatini olib bo'lmadi: $($_.Exception.Message)"
+                Wait-Enter
+                return
+            }
+            $royxat = @($j.paths | Sort-Object @{ Expression = { if ($_.path_type -like '*Dir') { 0 } else { 1 } } }, name)
+            if ($royxat.Count -eq 0) { Write-Info "Bu papka bo'sh." }
+            $n = 0
+            foreach ($p in $royxat) {
+                $n++
+                if ($p.path_type -like '*Dir') { Write-Host ('   [{0,2}]  [papka] {1}' -f $n, $p.name) -ForegroundColor Yellow }
+                else { Write-Host ('   [{0,2}]  {1,-44} {2,10}' -f $n, $p.name, (Format-Hajm $p.size)) }
+            }
+            Write-Host ''
+            if ($papka -ne '/') { Write-Host '   [..] Yuqori papka' }
+            Write-Host '   [B]  Brauzerda ochish (yuklash ham shu yerda)'
+            Write-Host '   [0]  Chiqish'
+            $t = Read-Tanlov 'Raqamni tanlang'
+            if ($t -eq '0' -or $t -eq '') { return }
+            if ($t -eq '..') { $papka = ($papka.TrimEnd('/') -replace '/[^/]*$', '') + '/'; continue }
+            if ($t -match '^[Bb]$') { Start-Process ($baza + (Get-UrlYol $papka)); continue }
+            if ($t -match '^\d+$' -and [int]$t -ge 1 -and [int]$t -le $royxat.Count) {
+                $p = $royxat[[int]$t - 1]
+                if ($p.path_type -like '*Dir') { $papka = "$papka$($p.name)/"; continue }
+                Save-Fayl -Url ($baza + (Get-UrlYol "$papka$($p.name)")) -Nomi $p.name
+                Wait-Enter
+            }
+        }
+    }
+
     function Show-AsosiyMenyu {
         while ($true) {
             if (-not $S.Test) { Clear-Host }
@@ -795,6 +874,7 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
             Write-Host '   [5]  Tarmoq va internet'
             Write-Host '   [6]  Masofaviy yordam (usta ulanadi)'
             Write-Host '   [7]  Fayl yuborish - telefon/kompyuter (brauzerda ochiladi)'
+            Write-Host '   [8]  Fayllarim - bizdaoson.uz/f dan yuklab olish'
             Write-Host ''
             Write-Host '   [0]  Chiqish'
             switch (Read-Tanlov) {
@@ -809,6 +889,7 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
                     Write-Ok 'fayl.bizdaoson.uz brauzerda ochildi. Telefoningizda ham shu manzilni oching.'
                     Wait-Enter
                 }
+                '8' { Show-Fayllar }
                 '0' { return }
             }
         }
@@ -825,10 +906,13 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
     }
     if ($Toplam -and $Toplam -notmatch '^[a-z0-9\-]+$') { Write-Xato "Noto'g'ri to'plam nomi: $Toplam"; return }
 
-    $amal = [bool]($Dasturlar -or $Toplam -or $Diagnostika -or $Tozalash -or $Yangilash -or $Masofaviy)
-    $faqatDiag = [bool]($Diagnostika -and -not ($Dasturlar -or $Toplam -or $Tozalash -or $Yangilash -or $Masofaviy))
+    $amal = [bool]($Dasturlar -or $Toplam -or $Diagnostika -or $Tozalash -or $Yangilash -or $Masofaviy -or $Fayllar)
+    # Menyu va tizimni o'zgartiradigan amallar uchun administrator kerak.
+    # Fayllarni yuklab olish uchun kerak emas; diagnostika esa usiz ham (qisman) ishlaydi.
+    $adminKerak = [bool]($Dasturlar -or $Toplam -or $Tozalash -or $Yangilash -or $Masofaviy -or -not $amal)
+    $faqatDiag = [bool]($Diagnostika -and -not $adminKerak)
 
-    if (-not (Test-Admin)) {
+    if (-not (Test-Admin) -and ($adminKerak -or $Diagnostika)) {
         if ($S.Test) {
             if (-not $faqatDiag) { Write-Ogoh "TEST: administrator huquqi kerak, to'xtatildi."; return }
         } else {
@@ -850,5 +934,6 @@ footer{margin:24px 0 8px;text-align:center;color:#6b7280;font-size:13px}a{color:
     if ($Tozalash)    { Invoke-Tozalash }
     if ($Yangilash)   { Invoke-Yangilash }
     if ($Masofaviy)   { Install-RustDesk }
+    if ($Fayllar)     { Show-Fayllar }
     if ($YangiOyna)   { Wait-Enter }
 }

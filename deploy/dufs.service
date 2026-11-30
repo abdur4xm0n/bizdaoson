@@ -1,0 +1,25 @@
+# Dufs - bizdaoson.uz/f (shaxsiy fayl ombori)
+# Serverdagi joyi: /etc/systemd/system/dufs.service
+# Dastur: /usr/local/bin/dufs (https://github.com/sigoden/dufs, MIT/Apache-2.0)
+[Unit]
+Description=Dufs - bizdaoson.uz/f fayl ombori
+After=network.target
+
+[Service]
+Type=simple
+User=dufs
+Group=dufs
+ExecStart=/usr/local/bin/dufs --config /etc/dufs/config.yaml
+Restart=on-failure
+RestartSec=3
+
+# Xavfsizlik: faqat /srv/fayllar ga yoza oladi, qolgan tizim faqat o'qish uchun
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/fayllar
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target

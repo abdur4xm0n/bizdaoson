@@ -20,6 +20,8 @@ irm bizdaoson.uz/win | iex
 | `&([scriptblock]::Create((irm bizdaoson.uz/win))) -Dasturlar "Google.Chrome,7zip.7zip"` | Tanlangan dasturlarni o'rnatadi (saytda tuziladi) |
 | `&([scriptblock]::Create((irm bizdaoson.uz/win))) -Toplam asosiy` | Tayyor to'plamni o'rnatadi |
 
+**Fayl ombori:** [bizdaoson.uz/f](https://bizdaoson.uz/f/) ([Dufs](https://github.com/sigoden/dufs)) — faylni bir marta yuklang, istalgan kompyuterda havolani ochib yuklab oling. Yuklab olish hamma uchun ochiq, yuklash va o'chirish parol bilan. PowerShell'da: `irm bizdaoson.uz/yukla | iex` (ro'yxat → raqam → Downloads, `.exe`/`.msi` bo'lsa darhol ishga tushirish). Katta fayllar 90 MB bo'laklarda yuklanadi (`deploy/dufs/`).
+
 **Fayl yuborish:** [fayl.bizdaoson.uz](https://fayl.bizdaoson.uz) ([PairDrop](https://github.com/schlagmichdoch/PairDrop)) — kompyuter va telefon o'rtasida brauzer orqali, fleshkasiz. Bir Wi-Fi'dagi qurilmalar bir-birini o'zi ko'radi, boshqa joydagilar kod bilan ulanadi.
 
 ## Tuzilishi

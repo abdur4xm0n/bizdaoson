@@ -8,11 +8,11 @@
 	encode zstd gzip
 
 	# Qisqa buyruqlar:  irm bizdaoson.uz/win | iex
-	@skript path /win /diag /yordam /tozalash /yangilash
+	@skript path /win /diag /yordam /tozalash /yangilash /yukla
 	rewrite @skript {path}.ps1
 
 	# PowerShell skriptlari oddiy matn (UTF-8) sifatida beriladi
-	@matn path /win /diag /yordam /tozalash /yangilash *.ps1
+	@matn path /win /diag /yordam /tozalash /yangilash /yukla *.ps1
 	header @matn {
 		Content-Type "text/plain; charset=utf-8"
 		Cache-Control "no-cache"
@@ -25,6 +25,10 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+
+	# Shaxsiy fayl ombori: /f/ (Dufs, 127.0.0.1:5000)
+	redir /f /f/
+	reverse_proxy /f/* 127.0.0.1:5000
 
 	file_server
 }

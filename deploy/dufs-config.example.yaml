@@ -1,0 +1,23 @@
+# bizdaoson.uz/f - Dufs sozlamasi (namuna)
+# Serverdagi joyi: /etc/dufs/config.yaml  (egasi root:dufs, ruxsat 640)
+# PAROL_XESHI o'rniga:  openssl passwd -6   (natija $6$ bilan boshlanadi)
+# Haqiqiy xesh faqat serverda turadi - repo'ga qo'shilmaydi!
+serve-path: /srv/fayllar
+bind: 127.0.0.1
+port: 5000
+path-prefix: /f
+hidden:
+  - '.*'
+auth:
+  - 'usta:PAROL_XESHI@/:rw'   # usta: yuklash, o'chirish, papka yaratish
+  - '@/'                      # hamma: faqat ko'rish va yuklab olish
+allow-upload: true
+allow-delete: true
+allow-search: true
+allow-archive: true
+allow-symlink: false
+allow-hash: true
+# Interfeys: Dufs v0.47.0 + katta fayllarni 90 MB bo'laklab yuklash (Cloudflare 100 MB cheklovi)
+assets: /opt/bizdaoson/deploy/dufs/assets
+log-format: '$remote_addr "$request" $status'
+compress: none
