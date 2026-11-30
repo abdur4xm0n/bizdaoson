@@ -6,6 +6,8 @@
 # Keyingi safar (eski parol saqlanadi):
 #   sudo bash /opt/bizdaoson/deploy/dufs-sozlash.sh
 # Parolni almashtirish: birinchi marta kabi, yangi parol bilan.
+# Loginni almashtirish (standart: usta):
+#   printf '%s' 'PAROL' | sudo DUFS_LOGIN=yangi bash /opt/bizdaoson/deploy/dufs-sozlash.sh
 set -euo pipefail
 
 VER=v0.47.0
@@ -44,9 +46,17 @@ if [[ ! -t 0 ]]; then
   unset parol
 fi
 [[ -s /etc/dufs/usta.hash ]] || { echo "Parol hali o'rnatilmagan - uni stdin orqali bering."; exit 1; }
-sed "s|PAROL_XESHI|$(cat /etc/dufs/usta.hash)|" "$LOYIHA/deploy/dufs-config.example.yaml" > /etc/dufs/config.yaml
-chown root:dufs /etc/dufs/config.yaml /etc/dufs/usta.hash
-chmod 640 /etc/dufs/config.yaml /etc/dufs/usta.hash
+if [[ -n ${DUFS_LOGIN:-} ]]; then
+  [[ $DUFS_LOGIN =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Login faqat harf, raqam, . _ - dan iborat bo'lsin"; exit 1; }
+  printf '%s\n' "$DUFS_LOGIN" > /etc/dufs/login
+  echo "    Login o'rnatildi."
+fi
+[[ -s /etc/dufs/login ]] || printf 'usta\n' > /etc/dufs/login
+login=$(cat /etc/dufs/login)
+sed -e "s|__LOGIN__|${login}|" -e "s|PAROL_XESHI|$(cat /etc/dufs/usta.hash)|" \
+  "$LOYIHA/deploy/dufs-config.example.yaml" > /etc/dufs/config.yaml
+chown root:dufs /etc/dufs/config.yaml /etc/dufs/usta.hash /etc/dufs/login
+chmod 640 /etc/dufs/config.yaml /etc/dufs/usta.hash /etc/dufs/login
 
 echo "==> 4/5 Xizmat"
 cp "$LOYIHA/deploy/dufs.service" /etc/systemd/system/dufs.service

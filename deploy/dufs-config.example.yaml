@@ -1,7 +1,7 @@
 # bizdaoson.uz/f - Dufs sozlamasi (namuna)
 # Serverdagi joyi: /etc/dufs/config.yaml  (egasi root:dufs, ruxsat 640)
-# PAROL_XESHI o'rniga:  openssl passwd -6   (natija $6$ bilan boshlanadi)
-# Haqiqiy xesh faqat serverda turadi - repo'ga qo'shilmaydi!
+# __LOGIN__ va PAROL_XESHI ni deploy/dufs-sozlash.sh o'zi qo'yadi
+# (/etc/dufs/login va /etc/dufs/usta.hash dan). Ular faqat serverda turadi - repo'ga qo'shilmaydi!
 serve-path: /srv/fayllar
 bind: 127.0.0.1
 port: 5000
@@ -9,7 +9,7 @@ path-prefix: /f
 hidden:
   - '.*'
 auth:
-  - 'usta:PAROL_XESHI@/:rw'   # usta: yuklash, o'chirish, papka yaratish
+  - '__LOGIN__:PAROL_XESHI@/:rw'   # yuklash, o'chirish, papka yaratish
   - '@/'                      # hamma: faqat ko'rish va yuklab olish
 allow-upload: true
 allow-delete: true
